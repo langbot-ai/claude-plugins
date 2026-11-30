@@ -182,6 +182,10 @@ Each rule:
 - `exit` (closes what the rule opened): `take_profit_c`, `stop_loss_c` (cents per contract),
   `before_close_min`, `max_hold_min`. Also `once_per_market` (default true), `cooldown_s`,
   `max_entries`.
+- `markets` (optional, the rule's own scope inside the bot's markets): `{tickers: [...], series:
+  ["KXNHLGAME"] (a series or an event ticker: every market under it), kind: "game_winner"
+  (period_winner spread total team_total overtime player_prop other), team: "NYR" (the team the
+  market's YES backs)}`; all given must hold.
 
 Example ("buy No on any market priced 10¢ or less with at least 2 hours left, 20% of the budget
 each, out 30 minutes before the close"):
@@ -199,6 +203,44 @@ with `sim_run(event_id, "rules", {rules: [...]}, ...)` on recorded events (same 
 then `preflight_bot` (it replays the last week on recorded books and names any condition that is
 false on every market); then `deploy_bot`. If `deploy_bot` answers a rules error, it names the
 path (`rules[0].when.all[1].metric`): fix that part only.
+
+### In-game sports rules (one game, one team)
+
+A goal / run / basket is a `score_change`, and its event names 40+ markets of the game (both
+teams' winner markets, period winners, spreads, totals, player props, Polymarket's game, O/U and
+spread markets). Without a scope the rule acts on all of them, so always scope a sports rule:
+
+- `{"score_change": {team: "NYR", game: "nhl_2026020411", market: "team_to_win"}}`: only goals
+  by that team (its code as the league writes it), only that game (the `id` from
+  `sports_games`), and only the market whose YES is the scoring team winning the game (Kalshi
+  `KXNHLGAME-…-NYR`; Polymarket's "Rangers vs. Blackhawks" market, whose YES is the first-named
+  team). Other Polymarket markets are skipped.
+- Score metrics, relative to the team the market's YES backs: `score_for`, `score_against`,
+  `score_diff` (after the goal), `score_total`, `period`; on a `score_change` trigger also
+  `minutes_left` (regulation minutes left at the goal; none in MLB) and
+  `scoring_team_is_market_team` (1/0). "Tie it up" = `score_diff == 0` after the team's goal;
+  "take the lead" = `== 1`; "fall behind" = a goal by the other team with `score_diff < 0`
+  (use `markets: {kind: "game_winner", team: "NYR"}` instead of `team_to_win` then). Unknown
+  values (a total backs no team) make a comparison false.
+
+"If the Rangers tie it up, buy Yes on Rangers to win, 20 dollars, just for tonight's game":
+
+```json
+{"rules": [{"name": "Rangers tie it up",
+  "on": {"score_change": {"team": "NYR", "game": "nhl_2026020411", "market": "team_to_win"}},
+  "when": {"metric": "score_diff", "op": "==", "value": 0},
+  "action": {"side": "yes", "price": "yes_ask", "size": {"usd": 20}, "tif": "ioc"}}]}
+```
+
+Steps: find tonight's game with `sports_games(league: "nhl", links: true)` (its `id` goes in
+`game`, its Kalshi event `KXNHLGAME-<date><AWAY><HOME>` in the bot's markets); test the rule on
+recorded games where that team (or any team) tied it up (`game_timeline(game, scores_only:
+true)`), replaying only the winner markets: `sim_run("ev_sports_nhl_<id>", "rules", {rules},
+markets: ["KXNHLGAME"])` (put the same rule's `team`/`game` for the recorded game); read
+`diagnostics` (`rules_fired`, `never_true`, `scoped_out`). Then `deploy_bot(strategy: "rules",
+markets: {events: ["KXNHLGAME-26DEC02NYRCHI"]}, ...)`: the game's own event, so the bot follows
+nothing else and stops mattering after the final. Keep `once_per_market` (default) so it buys
+once.
 
 ## Signals from the user's own model
 
