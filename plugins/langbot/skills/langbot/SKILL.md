@@ -102,6 +102,10 @@ it at the back of the queue (a book that crosses it is not a fill); when `bot_re
 trade tape was missing for some markets, those orders could not fill there: say so, never guess. Leave out parameters the user did not choose: money and contract sizes are
 fit to the budget (a 5-dollar bot gets 5-dollar limits and 1-contract orders) and time-to-close filters to the
 markets. Tell the user the effective values that matter (`deployment.effective_params`).
+A rules bot keeps each rule's own size (`{usd: 20}` buys 20 dollars): the guardrails the user did not
+set are raised to fit it, never above the budget (`effective_limits`, source `rules`); a rule
+larger than the budget or than a guardrail the user set is cut to it, and `preflight.warnings`
+says so in words: repeat that warning to the user.
 
 - `markets` picks what it may trade and keeps picking up markets listed later:
   `{series: ["KXTRUMPSAY"]}` (every market in a series), `{events: [...]}`, `{tickers: [...]}`,
