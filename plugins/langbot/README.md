@@ -1,18 +1,13 @@
 # Langbot for Claude Code
 
-```
-/plugin marketplace add langbot-ai/claude-plugins
-/plugin install langbot@langbot
-```
+This plugin connects the [Langbot skill](skills/langbot/SKILL.md) to a [hosted MCP server](.mcp.json). The skill guides a backtest on recorded order books and explains how fees and latency affected the fills.
 
-Then ask Claude "what can I do with Langbot?". The plugin adds:
+[Installation](../../README.md#install) · [Watch a replay](https://rajthaker.com/langbot/) · [Documentation](https://langbot.ai/docs/claude-plugin)
 
-- the Langbot MCP server (`https://mcp.langbot.ai/mcp`, signs you in to Langbot in the browser on
-  first use; no token to copy), and
-- the `langbot` skill: Claude finds a strategy for a topic you follow, tests it on recorded
-  markets with Kalshi's fees and realistic delays, explains the results plainly (most ideas lose
-  after fees), runs it on paper against live markets, and, when you ask, takes it live on your own
-  Kalshi account right from the chat: give it your Kalshi key and a budget; Langbot uses the key
-  once, deletes it on Kalshi and runs the bot on a new trade-only key.
+## First run
 
-Docs: https://langbot.ai/docs/claude-plugin
+Sign in through the browser when the first tool call opens it. Keep exchange keys and tokens out of chat. You can start with a historical simulation without connecting an exchange account.
+
+> Replay a settled market twice with the same rule. Add a second of latency on the second pass. Show which fills changed and how much the fees cost. Keep this in simulation.
+
+For other clients, see [MCP setup](https://langbot.ai/docs/mcp/). For an account-free market search, try the [Python CLI](../../README.md#use-the-api-directly).
